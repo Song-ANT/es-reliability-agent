@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 기반 ES(시험표준) 분석·진단 Vertical AI Agent — Portfolio Demo</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="./data_bundle.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="logo">ES</div>
+      <div>
+        <div class="app-title">AI 기반 ES(시험표준) 분석·진단 Vertical AI Agent</div>
+        <div class="app-subtitle">신뢰성 지식 DB · 와이블(Weibull) 통계 엔진 · 4단계 공학 추론 프로토타입</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button id="btnQuickDemo" class="btn btn-demo">⚡ 원클릭 전체 데모 실행</button>
+      <div class="session-picker">
+        <label for="sessionSelect">세션</label>
+        <select id="sessionSelect"></select>
+      </div>
+      <span class="pill pill-live">Static Portfolio Demo (무서버 · 0원)</span>
+    </div>
+  </header>
+
+  <!-- 6단계 가로 탭 -->
+  <nav class="step-tabs" id="stepTabs">
+    <button class="step-tab active" data-tab="tab-1"><span class="step-num">1</span>분석 부품 설정</button>
+    <button class="step-tab" data-tab="tab-2"><span class="step-num">2</span>기본 정보</button>
+    <button class="step-tab" data-tab="tab-3"><span class="step-num">3</span>클레임 분석</button>
+    <button class="step-tab" data-tab="tab-4"><span class="step-num">4</span>체크리스트 생성</button>
+    <button class="step-tab" data-tab="tab-5"><span class="step-num">5</span>ES 비교</button>
+    <button class="step-tab" data-tab="tab-6"><span class="step-num">6</span>리포트 작성</button>
+  </nav>
+
+  <main class="container">
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- TAB 1: 분석 부품 설정 -->
+    <section id="tab-1" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>1단계: 분석 부품 및 미션프로파일 설정</h2>
+          <p class="muted">대상 부품(쇽업소버 · 브레이크 패드 · 와이퍼 블레이드)과 미션프로파일을 설정해 분석 세션을 생성합니다. 상단의 <strong>[⚡ 원클릭 전체 데모 실행]</strong>을 누르면 1~6단계 결과를 한 번에 체험할 수 있습니다.</p>
+
+          <form id="sessionForm" class="form-grid">
+            <div class="field full">
+              <label>세션 제목</label>
+              <input id="inpTitle" type="text" value="SUV 리어 쇽업소버 ES-SA-2024 신뢰성 진단" required />
+            </div>
+            <div class="field">
+              <label>대상 부품 선택</label>
+              <select id="inpPartCode">
+                <option value="shock_absorber">쇽업소버 (Shock Absorber) — MVP 기본</option>
+                <option value="brake_pad">브레이크 패드 (Brake Pad) — 실측 마모 CSV 연계</option>
+                <option value="wiper_blade">와이퍼 블레이드 (Wiper Blade) — 확장</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>운행 온도 범위</label>
+              <input id="inpTempRange" type="text" value="-40°C ~ +120°C" required />
+            </div>
+            <div class="field">
+              <label>목표 수명 (km)</label>
+              <input id="inpTargetKm" type="number" value="150000" min="10000" step="10000" required />
+            </div>
+            <div class="field">
+              <label>목표 수명 (년)</label>
+              <input id="inpTargetYears" type="number" value="10" min="1" max="20" required />
+            </div>
+            <div class="field full">
+              <label>주요 주행 환경 (Mission Profile)</label>
+              <input id="inpDrivingEnv" type="text" value="사계절 복합 (동절기 혹한/제설제 + 고속 장거리 + 비포장/요철)" required />
+            </div>
+            <div class="field full">
+              <label>특이사항 / 분석 목적 (선택)</label>
+              <textarea id="inpNotes" rows="2" placeholder="예: 동절기 리어 쇽업소버 오일 누유 및 저온 소음 클레임 증가에 따른 현행 ES 점검"></textarea>
+            </div>
+            <div class="field full btn-row">
+              <button type="submit" class="btn btn-primary">새 분석 세션 생성 및 시작 →</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>저장된 분석 세션 목록 (Browser LocalStorage)</h2>
+          <p class="muted">브라우저에 자동 저장되며, 클릭 시 1–6단계 산출물을 즉시 복원합니다.</p>
+          <div id="sessionList" class="session-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 기본 정보 -->
+    <section id="tab-2" class="tab-panel">
+      <div class="card">
+        <div class="panel-header">
+          <div>
+            <h2>2단계: 기본 정보 (부품 신뢰성 Deep Research)</h2>
+            <p class="muted">신뢰성 지식 DB를 바탕으로 <strong>기본 사양 → 구조 분석 → 기능 분석 → 고장 분석(FMEA)</strong>을 순차 추론합니다.</p>
+          </div>
+          <div class="btn-row">
+            <button id="btnRunBasic" class="btn btn-primary">Deep Research 실행</button>
+            <button class="btn btn-outline next-tab-btn" data-next="tab-3">다음: 클레임 분석 →</button>
+          </div>
+        </div>
+        <div id="basicMeta" class="meta-bar hidden"></div>
+        <div id="basicOutput" class="md-content empty-state">상단의 [Deep Research 실행] 버튼을 눌러 부품 신뢰성 분석을 시작하세요.</div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 클레임 분석 -->
+    <section id="tab-3" class="tab-panel">
+      <div class="card">
+        <div class="panel-header">
+          <div>
+            <h2>3단계: 필드 클레임 통계 엔진 (Weibull MLE &amp; Pareto)</h2>
+            <p class="muted">파레토 분석, 와이블 분포 모수(β·η·B10), 순간 고장률 곡선 h(t), 브레이크 패드 마모 회귀를 실시간 계산·시각화합니다.</p>
+          </div>
+          <div class="btn-row">
+            <button id="btnLoadSampleShock" class="btn btn-primary">쇽업소버 샘플 CSV (800건)</button>
+            <button id="btnLoadSampleBrake" class="btn btn-outline">브레이크 패드 실측 CSV (130건)</button>
+            <button id="btnLoadSampleWiper" class="btn btn-outline">와이퍼 샘플 CSV (400건)</button>
+            <label class="btn btn-outline file-btn">
+              CSV 직접 업로드
+              <input id="claimFileInput" type="file" accept=".csv" hidden />
+            </label>
+            <button class="btn btn-outline next-tab-btn" data-next="tab-4">다음: 체크리스트 →</button>
+          </div>
+        </div>
+
+        <div id="claimKpis" class="kpi-grid hidden"></div>
+
+        <div id="claimChartsWrap" class="hidden">
+          <div class="grid-2">
+            <div class="chart-box"><div id="chartPareto"></div></div>
+            <div class="chart-box"><div id="chartHazard"></div></div>
+          </div>
+          <div class="grid-2" style="margin-top:16px;">
+            <div class="chart-box"><div id="chartCdf"></div></div>
+            <div class="chart-box"><div id="chartEnv"></div></div>
+          </div>
+          <div id="wearChartWrap" class="chart-box hidden" style="margin-top:16px;">
+            <div id="chartWear"></div>
+          </div>
+
+          <h3 style="margin-top:20px;">고장모드별 와이블(Weibull) 모수 요약표</h3>
+          <div class="table-wrap">
+            <table id="weibullTable">
+              <thead>
+                <tr>
+                  <th>고장모드</th><th>건수</th><th>점유율</th><th>누적</th>
+                  <th>β (형상)</th><th>η (척도 km)</th><th>B10 수명 (km)</th>
+                  <th>고장 패턴</th><th>주요 환경</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div class="ai-box" style="margin-top:18px;">
+            <div class="ai-box-title">AI 공학적 해석 요약</div>
+            <div id="claimInterpretation" class="md-content"></div>
+          </div>
+        </div>
+
+        <div id="claimEmpty" class="empty-state">
+          상단 샘플 CSV 버튼을 누르거나 현장 클레임 CSV 파일을 업로드하세요.
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: 체크리스트 생성 -->
+    <section id="tab-4" class="tab-panel">
+      <div class="card">
+        <div class="panel-header">
+          <div>
+            <h2>4단계: ES 진단 체크리스트 생성</h2>
+            <p class="muted">2단계(FMEA 고장분석) + 3단계(필드 클레임 상위 고장모드)를 통합해 고장모드별 재현 시험법과 정량 판정기준을 도출합니다.</p>
+          </div>
+          <div class="btn-row">
+            <button id="btnRunChecklist" class="btn btn-primary">체크리스트 생성 실행</button>
+            <button id="btnToggleChecklistJson" class="btn btn-ghost">JSON 보기 토글</button>
+            <button class="btn btn-outline next-tab-btn" data-next="tab-5">다음: ES 비교 →</button>
+          </div>
+        </div>
+        <div id="checklistSummary" class="meta-bar hidden"></div>
+        <div id="checklistTableWrap" class="table-wrap hidden">
+          <table id="checklistTable">
+            <thead>
+              <tr>
+                <th>ID</th><th>고장모드</th><th>우선순위</th><th>클레임 점유율</th>
+                <th>와이블 패턴</th><th>권장 재현 시험법</th><th>점검항목</th><th>정량 판정기준</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <pre id="checklistJson" class="code-box hidden"></pre>
+        <div id="checklistEmpty" class="empty-state">2단계와 3단계 완료 후 [체크리스트 생성 실행]을 클릭하세요.</div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ES 비교 -->
+    <section id="tab-5" class="tab-panel">
+      <div class="info-banner">
+        <strong>현행 ES(시험표준) 비교란?</strong>
+        현재 사내에서 사용 중인 <strong>부품 시험표준(Engineering Standard) 원문</strong>을 우측에 붙여넣고 <strong>[ES 비교 실행]</strong>을 누르면, 3–4단계 필드 클레임·체크리스트와 대조해 <em>정성 표현 개선안</em>과 <em>누락 시험법</em>을 자동 진단합니다. 사내 문서가 없다면 <strong>[샘플 ES 불러오기]</strong>로 현재 부품 전용 가상 시험표준을 바로 테스트할 수 있습니다.
+      </div>
+      <div id="esPrereqWarn" class="warn-banner hidden">
+        참고: 3단계(클레임 분석) 또는 4단계(체크리스트)를 먼저 완료하면 필드 클레임 점유율이 반영된 더 정확한 ES 비교가 가능합니다.
+      </div>
+      <div class="es-split">
+        <div class="es-left">
+          <div class="card">
+            <div class="panel-header">
+              <div>
+                <h2>5단계: ES 비교 진단 결과 <span id="esActivePartTag" class="pill pill-info" style="vertical-align:middle;margin-left:6px;"></span></h2>
+                <p class="muted">현행 ES 원문 조항을 인용해 개선 필요·추가 필요·적정 항목과 정량 개정안을 제시합니다.</p>
+              </div>
+              <button class="btn btn-outline next-tab-btn" data-next="tab-6">다음: 리포트 작성 →</button>
+            </div>
+
+            <div id="esKpis" class="kpi-grid hidden"></div>
+
+            <div id="esFilters" class="filter-row hidden">
+              <button class="filter-btn active" data-filter="ALL">전체</button>
+              <button class="filter-btn" data-filter="개선 필요">개선 필요</button>
+              <button class="filter-btn" data-filter="추가 필요">추가 필요</button>
+              <button class="filter-btn" data-filter="적정">적정</button>
+            </div>
+
+            <div id="esSummaryBox" class="ai-box hidden" style="margin-bottom:14px;"></div>
+            <div id="esCards" class="es-cards-list">
+              <div class="empty-state">우측 패널에서 <strong>[샘플 ES 불러오기]</strong>를 누르거나 사내 ES 원문을 붙여넣은 뒤 <strong>[ES 비교 실행]</strong>을 클릭하세요.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="es-right">
+          <div class="card sticky-card">
+            <h3>현행 ES 시험표준 문서 입력</h3>
+            <p id="esSampleDesc" class="muted">현재 선택된 부품에 맞는 학습용 샘플 ES를 불러오거나, 실제 시험표준 원문을 직접 붙여넣으세요.</p>
+            <div class="btn-row" style="margin-bottom:10px;">
+              <button id="btnLoadSampleEs" class="btn btn-secondary">샘플 ES 불러오기</button>
+              <button id="btnRunEsCompare" class="btn btn-primary">ES 비교 실행</button>
+            </div>
+            <textarea id="esTextInput" rows="24" class="es-textarea" placeholder="현행 ES 시험표준 원문을 여기에 붙여넣거나 [샘플 ES 불러오기]를 클릭하세요..."></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: 리포트 작성 -->
+    <section id="tab-6" class="tab-panel">
+      <div class="card">
+        <div class="panel-header">
+          <div>
+            <h2>6단계: 최종 ES 분석·진단 리포트 작성 및 내보내기</h2>
+            <p class="muted">1–5단계 결과를 통합하여 보고서를 생성하고, 오프라인에서 바로 열리는 <strong>단일 HTML 파일</strong> 또는 Markdown으로 내보냅니다.</p>
+          </div>
+          <div class="btn-row">
+            <button id="btnBuildReport" class="btn btn-primary">최종 리포트 생성</button>
+            <button id="btnExportHtml" class="btn btn-secondary">단일 HTML 내보내기</button>
+            <button id="btnExportMd" class="btn btn-outline">Markdown 내보내기</button>
+          </div>
+        </div>
+        <div id="reportMeta" class="meta-bar hidden"></div>
+        <div id="reportPreview" class="md-content empty-state">[최종 리포트 생성]을 눌러 1–5단계 통합 보고서를 미리 확인하세요.</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
